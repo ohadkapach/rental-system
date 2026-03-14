@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  rental-system-db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: vehicledb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  rental-system-rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  rental-system-api:
+    build: .
+    depends_on:
+      - rental-system-db
+      - rental-system-rabbitmq
+    environment:
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@rental-system-db:5432/vehicledb
+      RABBITMQ_URL: amqp://guest:guest@rental-system-rabbitmq:5672/
+      RABBITMQ_EXCHANGE: rental_events
+      LOG_LEVEL: INFO
+      LOG_FILE: rental_system.log
+    ports:
+      - "8000:8000"
+
+volumes:
+  db_data:
+
